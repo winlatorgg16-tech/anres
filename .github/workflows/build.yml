@@ -1,71 +1,21 @@
-name: Build Anime Town APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [main, master]
-
+name: Build AnimeRes NEW
+on: [push, workflow_dispatch]
 permissions:
-  contents: read
-
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Install Tools
+      - uses: actions/checkout@v4
+      - run: unzip -q AnimeRes_NEW.zip -d /tmp/new
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle -p /tmp/new/AnimeResVR assembleDebug
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip wget
-
-      - name: Extract ZIP Project
-        run: |
-          mkdir -p /tmp/anime-town
-          unzip -q Anime_Town_Open_World_GitHub.zip -d /tmp/anime-town
-
-          test -f /tmp/anime-town/project.godot
-
-      - name: Setup Godot
-        uses: chickensoft-games/setup-godot@v1
-        with:
-          version: 4.4.1
-          use-dotnet: false
-
-      - name: Install Android Export Templates
-        run: |
-          mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
-
-          wget -q \
-            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz \
-            -O /tmp/godot_templates.tpz
-
-          unzip -q /tmp/godot_templates.tpz -d /tmp/godot_templates
-
-          cp /tmp/godot_templates/templates/* \
-            ~/.local/share/godot/export_templates/4.4.1.stable/
-
-          echo "4.4.1.stable" > \
-            ~/.local/share/godot/export_templates/4.4.1.stable/version.txt
-
-      - name: Build Android APK
-        run: |
-          cd /tmp/anime-town
-
-          mkdir -p build
-
-          godot --headless --editor --path . --quit
-
-          godot --headless \
-            --path . \
-            --export-debug "Android" \
-            build/AnimeTown.apk
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Anime-Town-APK
-          path: /tmp/anime-town/build/AnimeTown.apk
-          if-no-files-found: error
+          cp /tmp/new/AnimeResVR/app/build/outputs/apk/debug/app-debug.apk AnimeRes_NEW_${{ github.run_number }}.apk
+          gh release create new-${{ github.run_number }} AnimeRes_NEW_${{ github.run_number }}.apk --title "AnimeRes NEW ${{ github.run_number }}" --notes "New build"
