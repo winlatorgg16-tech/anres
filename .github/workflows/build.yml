@@ -19,21 +19,36 @@ jobs:
       - name: Install Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y unzip
+          sudo apt-get install -y unzip wget
 
       - name: Extract ZIP Project
         run: |
           mkdir -p /tmp/anime-town
           unzip -q Anime_Town_Open_World_GitHub.zip -d /tmp/anime-town
 
-          echo "ZIP extracted successfully"
-          ls -la /tmp/anime-town
+          test -f /tmp/anime-town/project.godot
 
       - name: Setup Godot
         uses: chickensoft-games/setup-godot@v1
         with:
           version: 4.4.1
           use-dotnet: false
+
+      - name: Install Android Export Templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
+
+          wget -q \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz \
+            -O /tmp/godot_templates.tpz
+
+          unzip -q /tmp/godot_templates.tpz -d /tmp/godot_templates
+
+          cp /tmp/godot_templates/templates/* \
+            ~/.local/share/godot/export_templates/4.4.1.stable/
+
+          echo "4.4.1.stable" > \
+            ~/.local/share/godot/export_templates/4.4.1.stable/version.txt
 
       - name: Build Android APK
         run: |
