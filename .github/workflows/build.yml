@@ -1,22 +1,27 @@
-name: Build APK
+name: Build AnimeRes NEW
 on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project if uploaded as ZIP
-        run: if [ -f AnimeResVR.zip ]; then unzip -qo AnimeResVR.zip; fi
+      - name: Unzip the new project only
+        run: |
+          for z in *.zip; do
+            if unzip -p "$z" AnimeResVR/app/build.gradle | grep -q com.animeres.vr2; then
+              unzip -q "$z" -d /tmp/new
+              exit 0
+            fi
+          done
+          echo "New ZIP not found. Upload the latest AnimeResVR.zip"
+          exit 1
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - name: Build
-        run: |
-          if [ -d AnimeResVR ]; then cd AnimeResVR; fi
-          gradle assembleDebug --stacktrace
+      - run: gradle -p /tmp/new/AnimeResVR assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: AnimeResVR-debug
-          path: '**/build/outputs/apk/debug/*.apk'
+          name: AnimeRes-NEW-apk
+          path: /tmp/new/AnimeResVR/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
