@@ -1,21 +1,56 @@
-name: Build AnimeRes NEW
-on: [push, workflow_dispatch]
+name: Build Anime Town APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
 permissions:
-  contents: write
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - run: unzip -q AnimeRes_NEW.zip -d /tmp/new
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.9' }
-      - run: gradle -p /tmp/new/AnimeResVR assembleDebug
-      - name: Publish APK
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Tools
         run: |
-          cp /tmp/new/AnimeResVR/app/build/outputs/apk/debug/app-debug.apk AnimeRes_NEW_${{ github.run_number }}.apk
-          gh release create new-${{ github.run_number }} AnimeRes_NEW_${{ github.run_number }}.apk --title "AnimeRes NEW ${{ github.run_number }}" --notes "New build"
+          sudo apt-get update
+          sudo apt-get install -y unzip
+
+      - name: Extract ZIP Project
+        run: |
+          mkdir -p /tmp/anime-town
+          unzip -q Anime_Town_Open_World_GitHub.zip -d /tmp/anime-town
+
+          echo "ZIP extracted successfully"
+          ls -la /tmp/anime-town
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+
+      - name: Build Android APK
+        run: |
+          cd /tmp/anime-town
+
+          mkdir -p build
+
+          godot --headless --editor --path . --quit
+
+          godot --headless \
+            --path . \
+            --export-debug "Android" \
+            build/AnimeTown.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Anime-Town-APK
+          path: /tmp/anime-town/build/AnimeTown.apk
+          if-no-files-found: error
