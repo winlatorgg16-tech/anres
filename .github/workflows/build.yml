@@ -1,4 +1,4 @@
-name: Build AnimeRes NEW
+name: Build AnimeRes_v1
 on: [push, workflow_dispatch]
 jobs:
   build:
